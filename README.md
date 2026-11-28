@@ -2,7 +2,7 @@
 
 - **Potion of Youth** (`tonics:baby_potion`): half size, **40 HP (20 hearts)** (topped up on drinking), slower walk speed (0.08 vs 0.1),
   higher jump (hidden Jump Boost II), a nappy over the hips, crawl on all fours, crouch to sit.
-  Hands you a **Baby Bottle** and a **Rattle** once per conversion (drinking Youth again while a baby gives nothing extra).
+  Hands you a **Baby Bottle**, a **Rattle** and a **Sour Sweet** once per conversion (drinking Youth again while a baby gives nothing extra).
 - **Potion of Growth** (`tonics:growth_potion`): back to normal size/health/speed, clears all status effects,
   stops crying, and removes all baby items (Bottle, Rattle, Sour Sweet, Pacifier, including a worn pacifier).
 - **Baby Bottle** (`tonics:baby_bottle`): drinkable snack that returns itself. **Rattle** (`tonics:rattle`): right-click to shake.

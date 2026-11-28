@@ -13,7 +13,7 @@ const RATTLE = "tonics:rattle";
 const SOUR_SWEET = "tonics:sour_sweet";
 const PACIFIER = "tonics:pacifier";
 
-const STARTER_ITEMS = [BABY_BOTTLE, RATTLE];                       // given once per conversion
+const STARTER_ITEMS = [BABY_BOTTLE, RATTLE, SOUR_SWEET];                     // given once per conversion
 const BABY_ITEMS = [BABY_BOTTLE, RATTLE, SOUR_SWEET, PACIFIER];    // all removed when you grow up
 
 // Tunables
