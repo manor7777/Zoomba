@@ -12,8 +12,9 @@
 Recipes (crafting table, shapeless): Youth = glass bottle + sugar + golden carrot; Growth = glass bottle + bone meal + golden apple;
 Sour Sweet = sugar + sweet berries; Pacifier = slime ball + honeycomb. Or `/give @s tonics:<name>`.
 
-Build: `python3 build.py` -> `dist/Tiny_Tonics.mcaddon` (open it on the iPad to import).
-When you rebuild after an edit, raise `version` in both manifests (and the BP's dependency on the RP) so Minecraft upgrades in place instead of duplicating.
+Build: `python3 build.py --bump` -> `dist/Tiny_Tonics_v<version>.mcaddon` (open it on the iPad to import).
+The version lives in `VERSION`; the build script stamps it into both manifests, the visible pack names and the filename.
+Pack UUIDs never change, so a higher version is an upgrade of the same pack, not a new one.
 
 Where things live:
 - Baby/normal stats and the synced `tonics:baby` flag: `Tiny_Tonics_BP/entities/player.json` (groups `tonics:baby` / `tonics:normal`).
