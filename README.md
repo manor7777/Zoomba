@@ -2,7 +2,7 @@
 
 Ragdoll physics for **every mob and every player**, plus a **Super Punch Stick** with a live cinematic camera.
 
-**Install:** open `dist/Zoomba_Ragdoll.mcaddon` on the device running Minecraft (it imports both packs). Create or edit a world and enable **both** packs under Add-ons. Turn on **Beta APIs is NOT required**; script module `@minecraft/server 2.0.0` is stable. Built against vanilla resources for **Bedrock 1.26.60**.
+**Install:** open `dist/Zoomba_Ragdoll.mcaddon` on the device running Minecraft (it imports both packs). Create or edit a world and enable **both** packs under Add-ons. No experiments or Beta APIs needed (uses the stable `@minecraft/server 2.0.0` module). Built against vanilla resources for **Bedrock 1.26.60**.
 
 ## What it does
 - **Any hit ragdolls the victim.** The whole body tips over in the direction the hit came from, relative to where the victim is facing (falls back, forward, left or right).
