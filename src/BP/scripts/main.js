@@ -395,6 +395,16 @@ function wallSlam(/** @type {State} */ st, /** @type {number} */ speedLost) {
   }
 }
 
+/** Is there a block within `dist` blocks straight below the entity? */
+function groundWithin(/** @type {any} */ e, /** @type {number} */ dist) {
+  try {
+    const hit = e.dimension.getBlockFromRay(e.location, { x: 0, y: -1, z: 0 }, { maxDistance: dist, includeLiquidBlocks: true });
+    return !!hit;
+  } catch {
+    return false;
+  }
+}
+
 function stepState(/** @type {number} */ now, /** @type {State} */ st) {
   const e = st.entity;
 
@@ -425,7 +435,8 @@ function stepState(/** @type {number} */ now, /** @type {State} */ st) {
     const t = now - st.flyStart;
     if (t % 2 === 0) particle(e.dimension, { x: e.location.x, y: e.location.y + 0.8, z: e.location.z }, "minecraft:critical_hit_emitter");
     if (t > 2 && st.lastSpeedH > 0.55 && speedH < st.lastSpeedH * 0.4) wallSlam(st, st.lastSpeedH - speedH);
-    if ((e.isOnGround && t > 10) || t > 560) crash(st, now);
+    const nearGround = t > 12 && v.y < -0.1 && groundWithin(e, 2.2);
+    if ((e.isOnGround && t > 10) || nearGround || t > 560) crash(st, now);
   } else if (st.phase === "crash") {
     if (!e.isOnGround) st.air = true;
     else if (st.air && st.bounces > 0 && st.lastVy < -0.25 && now - st.crashStart > 3) {
@@ -474,22 +485,27 @@ const cuts = new Map();
 
 const lerpOpts = (/** @type {number} */ t, type = EasingType.InOutSine) => ({ easeTime: t, easeType: type });
 
+let lastCamErr = -999;
 function cam(/** @type {any} */ player, /** @type {V3} */ pos, /** @type {V3} */ face, /** @type {number} */ ease, type = EasingType.InOutSine) {
   try {
-    player.camera.setCamera("minecraft:free", {
-      location: pos,
-      facingLocation: face,
-      easeOptions: ease > 0 ? lerpOpts(ease, type) : undefined,
-    });
+    const opts = { location: pos, facingLocation: face };
+    if (ease > 0) /** @type {any} */ (opts).easeOptions = lerpOpts(ease, type);
+    player.camera.setCamera("minecraft:free", opts);
   } catch (err) {
-    console.warn("[RagdollPunch] camera: " + err);
+    if (system.currentTick - lastCamErr > 100) {
+      lastCamErr = system.currentTick;
+      world.sendMessage(`§c[RagdollPunch] camera API failed (${err}); trying /camera command`);
+    }
+    try {
+      const e = ease > 0 ? `ease ${ease} linear ` : "";
+      player.runCommand(`camera @s set minecraft:free ${e}pos ${f2(pos.x)} ${f2(pos.y)} ${f2(pos.z)} facing ${f2(face.x)} ${f2(face.y)} ${f2(face.z)}`);
+    } catch {}
   }
 }
 
 function setInput(/** @type {any} */ player, /** @type {boolean} */ on) {
   try {
     player.inputPermissions.setPermissionCategory(InputPermissionCategory.Movement, on);
-    player.inputPermissions.setPermissionCategory(InputPermissionCategory.Camera, on);
   } catch {}
 }
 
