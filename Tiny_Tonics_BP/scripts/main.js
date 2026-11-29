@@ -19,10 +19,11 @@ const BABY_ITEMS = [BABY_BOTTLE, RATTLE, SOUR_SWEET, PACIFIER];    // all remove
 // Tunables
 const CHECK_EVERY = 4;                // ticks between crying checks
 const AVG_SECONDS_BETWEEN_CRIES = 240; // average gap between random cries (4 min)
-const CRY_TICKS = 140;                // how long a cry lasts (7 s)
+const CRY_SOUND_EVERY = 30;           // ticks between wails while crying
+const PACK_VERSION = "1.0.6";           // stamped by build.py
 const BABY_JUMP_AMPLIFIER = 1;        // Jump Boost II while a baby (0 = I, 2 = III ...)
 
-const crying = new Map(); // player.id -> { until, nextSound }
+const crying = new Map(); // player.id -> { nextSound }. Crying lasts until a pacifier is worn.
 
 function giveItem(player, typeId) {
   const container = player.getComponent("minecraft:inventory")?.container;
@@ -105,8 +106,8 @@ function wearingPacifier(player) {
 }
 
 function startCry(player) {
-  if (wearingPacifier(player)) return;
-  crying.set(player.id, { until: system.currentTick + CRY_TICKS, nextSound: 0 });
+  if (wearingPacifier(player) || crying.has(player.id)) return;
+  crying.set(player.id, { nextSound: 0 });
 }
 
 // Two falling tears at the baby's eyes. Where the head is depends on the pose
@@ -129,7 +130,8 @@ function spawnTears(player) {
   }
 }
 
-// Random crying for babies: tears + a whiny sound for a few seconds.
+// Crying for babies: starts at random (or from a Sour Sweet) and goes on until a pacifier is worn.
+// Once soothed, the random-start timer is live again whenever no pacifier is in.
 system.runInterval(() => {
   const now = system.currentTick;
   for (const player of world.getAllPlayers()) {
@@ -149,10 +151,9 @@ system.runInterval(() => {
         cry = crying.get(player.id);
         if (!cry) continue;
       }
-      if (now >= cry.until) { crying.delete(player.id); continue; }
       if (now % 8 < CHECK_EVERY) spawnTears(player);
       if (now >= cry.nextSound) {
-        cry.nextSound = now + 25;
+        cry.nextSound = now + CRY_SOUND_EVERY;
         player.runCommand("playsound mob.villager.no @a ~ ~ ~ 1 1.9");
         player.onScreenDisplay.setActionBar("§9*waaah!*");
       }
@@ -175,7 +176,7 @@ world.afterEvents.itemCompleteUse.subscribe(({ source, itemStack }) => {
   switch (itemStack.typeId) {
     case BABY_POTION:
       makeBaby(source);
-      source.onScreenDisplay.setActionBar("§dYou feel small...");
+      source.onScreenDisplay.setActionBar(`§dYou feel small... §7(Tiny Tonics v${PACK_VERSION})`);
       break;
     case GROWTH_POTION:
       makeNormal(source);
@@ -207,7 +208,8 @@ world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
 });
 
 // Re-apply after joining or respawning (death recreates the player entity).
-world.afterEvents.playerSpawn.subscribe(({ player }) => {
+world.afterEvents.playerSpawn.subscribe(({ player, initialSpawn }) => {
+  if (!initialSpawn) crying.delete(player.id); // respawning after death starts calm
   if (player.getDynamicProperty(BABY_PROP)) {
     system.runTimeout(() => { try { applyBaby(player); } catch (_) {} }, 20);
   }

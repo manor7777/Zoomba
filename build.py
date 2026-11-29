@@ -34,6 +34,10 @@ for dep in bp["dependencies"]:
 bp_path.write_text(json.dumps(bp, indent=2))
 rp_path.write_text(json.dumps(rp, indent=2))
 
+js = root / "Tiny_Tonics_BP" / "scripts" / "main.js"   # let the in-game message show which build is running
+import re
+js.write_text(re.sub(r'const PACK_VERSION = "[^"]*";', f'const PACK_VERSION = "{ver}";', js.read_text()))
+
 for p in root.glob("Tiny_Tonics_*/**/*.json"):      # fail the build on broken JSON
     json.loads(p.read_text())
 

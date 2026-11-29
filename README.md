@@ -6,8 +6,9 @@
 - **Potion of Growth** (`tonics:growth_potion`): back to normal size/health/speed, clears all status effects,
   stops crying, and removes all baby items (Bottle, Rattle, Sour Sweet, Pacifier, including a worn pacifier).
 - **Baby Bottle** (`tonics:baby_bottle`): drinkable snack that returns itself. **Rattle** (`tonics:rattle`): right-click to shake.
-- **Crying:** babies randomly burst into tears for ~7 s (about once every 4 minutes). **Sour Sweet** (`tonics:sour_sweet`) makes you cry
-  instantly; **Pacifier** (`tonics:pacifier`) is a head-slot wearable: while it's in, no crying at all.
+- **Crying:** a baby randomly starts crying (about once every 4 minutes on average) and then **keeps crying until a pacifier is worn**.
+  Once soothed, the random timer is live again whenever no pacifier is in. **Sour Sweet** (`tonics:sour_sweet`) starts a cry instantly.
+  **Pacifier** (`tonics:pacifier`) is a head-slot wearable: while it's in, no crying at all. Dying resets you to calm.
 
 Recipes (crafting table, shapeless): Youth = glass bottle + sugar + golden carrot; Growth = glass bottle + bone meal + golden apple;
 Sour Sweet = sugar + sweet berries; Pacifier = slime ball + honeycomb. Or `/give @s tonics:<name>`.

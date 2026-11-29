@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Tiny Tonics v1.0.5 (Behavior)",
-    "description": "Potion of Youth and Potion of Growth - build v1.0.5",
+    "name": "Tiny Tonics v1.0.6 (Behavior)",
+    "description": "Potion of Youth and Potion of Growth - build v1.0.6",
     "uuid": "ac1b49e2-2f92-4e83-929c-9ac67de09ccd",
     "version": [
       1,
       0,
-      5
+      6
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         1,
         0,
-        5
+        6
       ]
     },
     {
@@ -32,7 +32,7 @@
       "version": [
         1,
         0,
-        5
+        6
       ],
       "entry": "scripts/main.js"
     }
@@ -43,7 +43,7 @@
       "version": [
         1,
         0,
-        5
+        6
       ]
     },
     {

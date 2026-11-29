@@ -1,13 +1,13 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Tiny Tonics v1.0.5 (Resources)",
-    "description": "Potion of Youth and Potion of Growth - build v1.0.5",
+    "name": "Tiny Tonics v1.0.6 (Resources)",
+    "description": "Potion of Youth and Potion of Growth - build v1.0.6",
     "uuid": "33317a7a-7fcf-47d6-b18c-2ae3cebc43e1",
     "version": [
       1,
       0,
-      5
+      6
     ],
     "min_engine_version": [
       1,
@@ -22,7 +22,7 @@
       "version": [
         1,
         0,
-        5
+        6
       ]
     }
   ]
