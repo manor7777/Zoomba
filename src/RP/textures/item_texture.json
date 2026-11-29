@@ -1,8 +1,8 @@
 {
-  "resource_pack_name": "zoomba",
+  "resource_pack_name": "ragdollpunch",
   "texture_name": "atlas.items",
   "texture_data": {
-    "zoomba_super_punch_stick": {
+    "ragdollpunch_super_punch_stick": {
       "textures": "textures/items/super_punch_stick"
     }
   }

@@ -1,7 +1,7 @@
 {
   "format_version": 2,
   "header": {
-    "name": "Zoomba Ragdoll §7(Behavior)",
+    "name": "Ragdoll Punch §7(Behavior)",
     "description": "Ragdoll physics for every mob and player, plus the Super Punch Stick.",
     "uuid": "e1b6772f-00c8-42b6-aa70-1e9e2d909559",
     "version": [

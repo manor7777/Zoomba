@@ -1,36 +1,36 @@
 // @ts-check
 // ---------------------------------------------------------------------------------------
-//  ZOOMBA RAGDOLL  -  behavior script
+//  RAGDOLL PUNCH  -  behavior script
 //
 //  * Every hit on any living entity (players included) becomes a ragdoll: the knock-back
 //    is boosted, and a whole-body fall animation is played in the direction the hit came
 //    from.  Head hits whip the head back, leg hits sweep the legs, torso hits just fold.
-//  * The Super Punch Stick (zoomba:super_punch_stick) is the dramatic version: freeze-frame
+//  * The Super Punch Stick (ragdollpunch:super_punch_stick) is the dramatic version: freeze-frame
 //    hit-stop, huge launch, tumbling flight, wall slams, crash landing with bounces and a
 //    live cinematic camera for the puncher (and the victim, if it is a player).
 //
-//  Tweak at runtime with   /scriptevent zoomba:set <key> <value>
+//  Tweak at runtime with   /scriptevent ragdollpunch:set <key> <value>
 //      enabled on|off    cutscene on|off    strength 0.2..4    mirror on|off
 //      superdamage 0..40    slam on|off
-//  Try it on yourself with /scriptevent zoomba:test hit|super
+//  Try it on yourself with /scriptevent ragdollpunch:test hit|super
 // ---------------------------------------------------------------------------------------
 import { world, system, EasingType, InputPermissionCategory } from "@minecraft/server";
 
-const STICK_ID = "zoomba:super_punch_stick";
+const STICK_ID = "ragdollpunch:super_punch_stick";
 
 const cfg = {
   enabled: true,
   cutscene: true,
   strength: 1.0,
   mirror: false, // flip left/right falls if they ever look mirrored on your build
-  superDamage: 6,
-  slam: true, // wall slams hurt during a super punch
+  superDamage: 0, // bonus damage is always non-lethal; 0 = pure knock-around
+  slam: false, // wall slams hurt (never lethal) during a super punch
 };
 
 const HIT_TICKS = 40; // how long a normal ragdoll lasts
 const HOLD_TICKS = 6; // super punch freeze-frame
-const SUPER_H = 1.75; // super punch horizontal launch
-const SUPER_V = 0.85; // super punch vertical launch
+const SUPER_H = 1.3; // super punch horizontal launch
+const SUPER_V = 0.7; // super punch vertical launch
 const CRASH_TICKS = 62;
 
 const SKIP_TYPES = new Set(["minecraft:armor_stand", "minecraft:ender_dragon", "minecraft:wither"]);
@@ -119,6 +119,15 @@ function knock(e, d, h, v) {
   }
 }
 
+/** Damage that can never kill. @param {any} e @param {number} amount @param {any} opts */
+function softDamage(e, amount, opts) {
+  try {
+    const hp = e.getComponent("minecraft:health");
+    const safe = Math.min(amount, (hp ? hp.currentValue : 2) - 1);
+    if (safe > 0) e.applyDamage(safe, opts);
+  } catch {}
+}
+
 /** @param {any} e @param {number} ticks */
 function stun(e, ticks) {
   try {
@@ -202,7 +211,7 @@ world.afterEvents.entityHurt.subscribe((ev) => {
   try {
     onHurt(ev);
   } catch (err) {
-    console.warn("[zoomba] hurt handler: " + err);
+    console.warn("[RagdollPunch] hurt handler: " + err);
   }
 });
 
@@ -253,7 +262,7 @@ function startHit(victim, attacker, proj, d, damage) {
   system.run(() => {
     if (!alive(victim)) return;
     knock(victim, d, P[0] * mult, P[1] * mult);
-    play(victim, `animation.zoomba.hit_${zone}_${dirName}`);
+    play(victim, `animation.ragdollpunch.hit_${zone}_${dirName}`);
     stun(victim, HIT_TICKS - 2);
   });
 }
@@ -306,9 +315,7 @@ function startSuper(victim, attacker, d) {
     if (isPlayer(victim) && victim.id !== attacker.id) startCutscene(victim, victim, d, mid);
   }
   if (cfg.superDamage > 0) {
-    try {
-      victim.applyDamage(cfg.superDamage, { cause: /** @type {any} */ ("entityAttack"), damagingEntity: attacker });
-    } catch {}
+    softDamage(victim, cfg.superDamage, { cause: /** @type {any} */ ("entityAttack"), damagingEntity: attacker });
   }
 }
 
@@ -324,7 +331,7 @@ function launch(/** @type {State} */ st) {
   st.air = false;
   knock(e, st.d, SUPER_H * cfg.strength, SUPER_V * Math.sqrt(cfg.strength));
   stun(e, 160);
-  play(e, `animation.zoomba.super_fly_${st.dirName}`);
+  play(e, `animation.ragdollpunch.super_fly_${st.dirName}`);
   sound(e.dimension, e.location, "mob.enderdragon.flap", 0.8, 1.6);
 }
 
@@ -335,7 +342,7 @@ function crash(/** @type {State} */ st, /** @type {number} */ now) {
   st.end = now + CRASH_TICKS;
   st.air = false;
   st.bounces = 2;
-  play(e, `animation.zoomba.super_crash_${st.dirName}`);
+  play(e, `animation.ragdollpunch.super_crash_${st.dirName}`);
   const impact = clamp(-st.lastVy, 0.2, 1.6);
   const bounceV = clamp(impact * 0.5, 0.18, 0.75);
   const skid = clamp(st.lastSpeedH * 0.5, 0.15, 0.8);
@@ -364,11 +371,9 @@ function wallSlam(/** @type {State} */ st, /** @type {number} */ speedLost) {
   shake(dim, mid, 0.6);
   // rebound off the wall
   knock(e, { x: -st.d.x, z: -st.d.z }, 0.3, 0.2);
-  if (cfg.slam && cfg.superDamage > 0) {
+  if (cfg.slam) {
     st.ignoreUntil = system.currentTick + 3;
-    try {
-      e.applyDamage(clamp(speedLost * 9, 1, 14), { cause: /** @type {any} */ ("contact") });
-    } catch {}
+    softDamage(e, clamp(speedLost * 5, 1, 6), { cause: /** @type {any} */ ("contact") });
   }
 }
 
@@ -389,7 +394,7 @@ function stepState(/** @type {number} */ now, /** @type {State} */ st) {
   // ------ super punch state machine
   if (st.phase === "hold") {
     try {
-      e.teleport(st.anchor, { keepVelocity: false });
+      e.clearVelocity();
     } catch {}
     if (now - st.start >= HOLD_TICKS) launch(st);
     return;
@@ -427,7 +432,7 @@ system.runInterval(() => {
     try {
       stepState(now, st);
     } catch (err) {
-      console.warn("[zoomba] tick: " + err);
+      console.warn("[RagdollPunch] tick: " + err);
       states.delete(id);
     }
   }
@@ -459,7 +464,7 @@ function cam(/** @type {any} */ player, /** @type {V3} */ pos, /** @type {V3} */
       easeOptions: ease > 0 ? lerpOpts(ease, type) : undefined,
     });
   } catch (err) {
-    console.warn("[zoomba] camera: " + err);
+    console.warn("[RagdollPunch] camera: " + err);
   }
 }
 
@@ -553,12 +558,12 @@ const onoff = (/** @type {string} */ s) => ["on", "true", "1", "yes"].includes(s
 system.afterEvents.scriptEventReceive.subscribe((ev) => {
   const say = (/** @type {string} */ m) => {
     const src = /** @type {any} */ (ev.sourceEntity);
-    if (src && src.sendMessage) src.sendMessage("§6[Zoomba]§r " + m);
-    else world.sendMessage("§6[Zoomba]§r " + m);
+    if (src && src.sendMessage) src.sendMessage("§6[RagdollPunch]§r " + m);
+    else world.sendMessage("§6[RagdollPunch]§r " + m);
   };
   const [a, b] = ev.message.trim().split(/\s+/);
 
-  if (ev.id === "zoomba:set") {
+  if (ev.id === "ragdollpunch:set") {
     switch ((a ?? "").toLowerCase()) {
       case "enabled": cfg.enabled = onoff(b ?? ""); break;
       case "cutscene": cfg.cutscene = onoff(b ?? ""); break;
@@ -571,14 +576,14 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
         return;
     }
     say(`enabled=${cfg.enabled} cutscene=${cfg.cutscene} mirror=${cfg.mirror} slam=${cfg.slam} strength=${f2(cfg.strength)} superdamage=${cfg.superDamage}`);
-  } else if (ev.id === "zoomba:test") {
+  } else if (ev.id === "ragdollpunch:test") {
     const src = /** @type {any} */ (ev.sourceEntity);
-    if (!src || !src.isValid) return say("run this as a player/entity: /execute as @s run scriptevent zoomba:test hit");
+    if (!src || !src.isValid) return say("run this as a player/entity: /execute as @s run scriptevent ragdollpunch:test hit");
     const yaw = (src.getRotation().y * Math.PI) / 180;
     const d = { x: Math.sin(yaw), z: -Math.cos(yaw) }; // as if punched from the front
     if (a === "super") startSuper(src, src, d);
     else startHit(src, undefined, undefined, d, 4);
   }
-}, { namespaces: ["zoomba"] });
+}, { namespaces: ["ragdollpunch"] });
 
-console.warn("[zoomba] ragdoll script loaded");
+console.warn("[RagdollPunch] ragdoll script loaded");

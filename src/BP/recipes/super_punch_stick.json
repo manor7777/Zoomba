@@ -2,7 +2,7 @@
   "format_version": "1.20.10",
   "minecraft:recipe_shaped": {
     "description": {
-      "identifier": "zoomba:super_punch_stick"
+      "identifier": "ragdollpunch:super_punch_stick"
     },
     "tags": [
       "crafting_table"
@@ -24,7 +24,7 @@
       }
     },
     "result": {
-      "item": "zoomba:super_punch_stick"
+      "item": "ragdollpunch:super_punch_stick"
     }
   }
 }

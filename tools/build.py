@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """
-Zoomba Ragdoll - pack builder.
+Ragdoll Punch - pack builder.
 
 Takes the hand-written packs in ./src, generates everything that has to be
 derived from Mojang's vanilla resources, and zips the result into
-dist/Zoomba_Ragdoll.mcaddon (+ one .mcpack per pack).
+dist/Ragdoll_Punch.mcaddon (+ one .mcpack per pack).
 
 Generated:
-  * animations/zoomba_ragdoll.animation.json   (the ragdoll falls, flips, crashes)
+  * animations/ragdollpunch_ragdoll.animation.json   (the ragdoll falls, flips, crashes)
   * entity/*.entity.json                       (vanilla client entities + our animations)
   * models/entity/*.json                       (vanilla geometry + invisible "zr_*" wrapper
                                                 bones, so the WHOLE body can tip over)
@@ -221,14 +221,14 @@ def build_animations():
     ANIMS.clear()
     for style in ("hit_head", "hit_body", "hit_legs"):
         for d in DIRS:
-            key = "zoomba_%s_%s" % (style, d)
-            long_id = "animation.zoomba.%s_%s" % (style, d)
+            key = "ragdollpunch_%s_%s" % (style, d)
+            long_id = "animation.ragdollpunch.%s_%s" % (style, d)
             anims[long_id] = build_hit_anim(style, d)
             ANIMS.append((key, long_id))
     for d in DIRS:
         for style, fn in (("super_fly", build_fly_anim), ("super_crash", build_crash_anim)):
-            key = "zoomba_%s_%s" % (style, d)
-            long_id = "animation.zoomba.%s_%s" % (style, d)
+            key = "ragdollpunch_%s_%s" % (style, d)
+            long_id = "animation.ragdollpunch.%s_%s" % (style, d)
             anims[long_id] = fn(d)
             ANIMS.append((key, long_id))
     return {"format_version": "1.8.0", "animations": anims}
@@ -466,12 +466,12 @@ def ensure_vanilla(arg):
 def build(vanilla):
     if os.path.isdir(BUILD):
         shutil.rmtree(BUILD)
-    bp, rp = os.path.join(BUILD, "Zoomba_Ragdoll_BP"), os.path.join(BUILD, "Zoomba_Ragdoll_RP")
+    bp, rp = os.path.join(BUILD, "Ragdoll_Punch_BP"), os.path.join(BUILD, "Ragdoll_Punch_RP")
     copytree(os.path.join(SRC, "BP"), bp)
     copytree(os.path.join(SRC, "RP"), rp)
 
     # 1. animations
-    write_json(os.path.join(rp, "animations", "zoomba_ragdoll.animation.json"), build_animations())
+    write_json(os.path.join(rp, "animations", "ragdollpunch_ragdoll.animation.json"), build_animations())
 
     # 2. client entities
     geo_ids = set()
@@ -528,11 +528,11 @@ def package(bp, rp):
     os.makedirs(DIST, exist_ok=True)
     for old in glob.glob(os.path.join(DIST, "*")):
         os.remove(old)
-    addon = os.path.join(DIST, "Zoomba_Ragdoll.mcaddon")
+    addon = os.path.join(DIST, "Ragdoll_Punch.mcaddon")
     with zipfile.ZipFile(addon, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
-        zip_dir(z, bp, "Zoomba_Ragdoll_BP")
-        zip_dir(z, rp, "Zoomba_Ragdoll_RP")
-    for name, folder in (("Zoomba_Ragdoll_BP.mcpack", bp), ("Zoomba_Ragdoll_RP.mcpack", rp)):
+        zip_dir(z, bp, "Ragdoll_Punch_BP")
+        zip_dir(z, rp, "Ragdoll_Punch_RP")
+    for name, folder in (("Ragdoll_Punch_BP.mcpack", bp), ("Ragdoll_Punch_RP.mcpack", rp)):
         with zipfile.ZipFile(os.path.join(DIST, name), "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             zip_dir(z, folder, "")
     print("wrote", addon, "(%.1f KB)" % (os.path.getsize(addon) / 1024))

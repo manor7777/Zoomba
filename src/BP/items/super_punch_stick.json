@@ -2,7 +2,7 @@
   "format_version": "1.21.0",
   "minecraft:item": {
     "description": {
-      "identifier": "zoomba:super_punch_stick",
+      "identifier": "ragdollpunch:super_punch_stick",
       "menu_category": {
         "category": "equipment",
         "group": "itemGroup.name.sword"
@@ -11,11 +11,11 @@
     "components": {
       "minecraft:icon": {
         "textures": {
-          "default": "zoomba_super_punch_stick"
+          "default": "ragdollpunch_super_punch_stick"
         }
       },
       "minecraft:display_name": {
-        "value": "item.zoomba:super_punch_stick.name"
+        "value": "item.ragdollpunch:super_punch_stick.name"
       },
       "minecraft:max_stack_size": 1,
       "minecraft:hand_equipped": true,
