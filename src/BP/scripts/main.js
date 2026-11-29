@@ -29,8 +29,8 @@ const cfg = {
 
 const HIT_TICKS = 40; // how long a normal ragdoll lasts
 const HOLD_TICKS = 6; // super punch freeze-frame
-const SUPER_H = 1.3; // super punch horizontal launch
-const SUPER_V = 0.7; // super punch vertical launch
+const SUPER_H = 0.6; // super punch horizontal launch
+const SUPER_V = 5.0; // straight up toward the moon // super punch vertical launch
 const CRASH_TICKS = 62;
 
 const SKIP_TYPES = new Set(["minecraft:armor_stand", "minecraft:ender_dragon", "minecraft:wither"]);
@@ -135,14 +135,20 @@ function stun(e, ticks) {
   } catch {}
 }
 
+let lastPlayErr = -999;
 /** @param {any} e @param {string} anim */
 function play(e, anim) {
   try {
     e.playAnimation(anim, { blendOutTime: 0.12 });
-  } catch {
+  } catch (err1) {
     try {
       e.runCommand(`playanimation @s ${anim} none 0.12`);
-    } catch {}
+    } catch (err2) {
+      if (system.currentTick - lastPlayErr > 100) {
+        lastPlayErr = system.currentTick;
+        world.sendMessage(`§c[RagdollPunch] could not play ${anim} on ${e.typeId}: ${err1} / ${err2}`);
+      }
+    }
   }
 }
 
@@ -330,7 +336,10 @@ function launch(/** @type {State} */ st) {
   st.flyStart = system.currentTick;
   st.air = false;
   knock(e, st.d, SUPER_H * cfg.strength, SUPER_V * Math.sqrt(cfg.strength));
-  stun(e, 160);
+  stun(e, 600);
+  try {
+    e.addEffect("resistance", 600, { amplifier: 4, showParticles: false });
+  } catch {}
   play(e, `animation.ragdollpunch.super_fly_${st.dirName}`);
   sound(e.dimension, e.location, "mob.enderdragon.flap", 0.8, 1.6);
 }
@@ -349,6 +358,9 @@ function crash(/** @type {State} */ st, /** @type {number} */ now) {
   knock(e, st.d, skid, bounceV);
   groundImpact(e, 1.0 + impact);
   stun(e, CRASH_TICKS + 4);
+  try {
+    e.addEffect("resistance", CRASH_TICKS + 20, { amplifier: 4, showParticles: false });
+  } catch {}
 }
 
 function groundImpact(/** @type {any} */ e, /** @type {number} */ power) {
@@ -407,7 +419,7 @@ function stepState(/** @type {number} */ now, /** @type {State} */ st) {
     const t = now - st.flyStart;
     if (t % 2 === 0) particle(e.dimension, { x: e.location.x, y: e.location.y + 0.8, z: e.location.z }, "minecraft:critical_hit_emitter");
     if (t > 2 && st.lastSpeedH > 0.55 && speedH < st.lastSpeedH * 0.4) wallSlam(st, st.lastSpeedH - speedH);
-    if ((e.isOnGround && t > 4) || t > 90) crash(st, now);
+    if ((e.isOnGround && t > 10) || t > 560) crash(st, now);
   } else if (st.phase === "crash") {
     if (!e.isOnGround) st.air = true;
     else if (st.air && st.bounces > 0 && st.lastVy < -0.25 && now - st.crashStart > 3) {
@@ -523,7 +535,8 @@ function stepCutscenes(/** @type {number} */ now) {
       if (now - c.lastCam >= 2) {
         c.lastCam = now;
         const tgt = { x: vloc.x, y: vloc.y + 1, z: vloc.z };
-        const pos = { x: tgt.x - c.d.x * 7 + side.x * 3.2, y: tgt.y + 1.6, z: tgt.z - c.d.z * 7 + side.z * 3.2 };
+        const far = 7 + clamp((tgt.y - c.impact.y) * 0.12, 0, 30);
+        const pos = { x: tgt.x - c.d.x * far + side.x * 3.2, y: tgt.y - Math.min(far * 0.5, 12) + 1.6, z: tgt.z - c.d.z * far + side.z * 3.2 };
         cam(p, pos, tgt, t === HOLD_TICKS ? 0.18 : 0.3, EasingType.Linear);
       }
     } else if (st && st.phase === "crash") {
@@ -581,6 +594,10 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (!src || !src.isValid) return say("run this as a player/entity: /execute as @s run scriptevent ragdollpunch:test hit");
     const yaw = (src.getRotation().y * Math.PI) / 180;
     const d = { x: Math.sin(yaw), z: -Math.cos(yaw) }; // as if punched from the front
+    if (a === "anim") {
+      play(src, `animation.ragdollpunch.hit_body_${b ?? "back"}`);
+      return say("played hit_body_" + (b ?? "back") + " on you");
+    }
     if (a === "super") startSuper(src, src, d);
     else startHit(src, undefined, undefined, d, 4);
   }

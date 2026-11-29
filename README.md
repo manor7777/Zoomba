@@ -28,6 +28,7 @@ Ragdoll physics for **every mob and every player**, plus a **Super Punch Stick**
 ```
 /scriptevent ragdollpunch:test hit          ragdoll yourself (no friend needed)
 /scriptevent ragdollpunch:test super        super-punch yourself
+/scriptevent ragdollpunch:test anim back|fwd|left|right   play just the fall animation on yourself (visual-only test)
 /scriptevent ragdollpunch:set enabled off
 /scriptevent ragdollpunch:set cutscene off
 /scriptevent ragdollpunch:set strength 2    0.2 - 4, scales knock-back
