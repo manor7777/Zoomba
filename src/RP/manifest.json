@@ -1,0 +1,29 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Zoomba Ragdoll §7(Resources)",
+    "description": "Ragdoll animations, whole-body model rigs and the Super Punch Stick texture.",
+    "uuid": "a849b5e1-705b-483a-b6b4-759ea2a803a1",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "b999f5aa-9cf7-4126-bb29-eb6e3d130086",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

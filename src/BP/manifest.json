@@ -1,0 +1,45 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Zoomba Ragdoll §7(Behavior)",
+    "description": "Ragdoll physics for every mob and player, plus the Super Punch Stick.",
+    "uuid": "e1b6772f-00c8-42b6-aa70-1e9e2d909559",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      60
+    ]
+  },
+  "modules": [
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "94dd7c8a-ad9f-4c03-baab-6dc8cc0e05a8",
+      "version": [
+        1,
+        0,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.0.0"
+    },
+    {
+      "uuid": "a849b5e1-705b-483a-b6b4-759ea2a803a1",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}
