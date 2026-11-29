@@ -177,6 +177,11 @@ function shake(dim, loc, strength) {
   } catch {}
 }
 
+/** Animation id for this entity (players use the root-bone channel). */
+function aid(/** @type {any} */ e, /** @type {string} */ style, /** @type {string} */ dir) {
+  return `animation.ragdollpunch.${isPlayer(e) ? "p_" : ""}${style}_${dir}`;
+}
+
 /** Which way does the body fall, relative to where the victim is looking? */
 function pickDir(/** @type {any} */ e, /** @type {V2} */ d) {
   const yaw = (e.getRotation().y * Math.PI) / 180;
@@ -184,6 +189,7 @@ function pickDir(/** @type {any} */ e, /** @type {V2} */ d) {
   const fz = Math.cos(yaw);
   const fwd = d.x * fx + d.z * fz; // >0: flying the way it looks -> falls on its face
   const left = d.x * fz - d.z * fx; // >0: flying toward its left
+  if (isPlayer(e)) return fwd < 0 ? "back" : "fwd"; // players tip through the skeleton's root bone: back/forward only
   if (Math.abs(fwd) * 1.15 >= Math.abs(left)) return fwd < 0 ? "back" : "fwd";
   const goesLeft = left > 0;
   return goesLeft !== cfg.mirror ? "left" : "right";
@@ -268,7 +274,7 @@ function startHit(victim, attacker, proj, d, damage) {
   system.run(() => {
     if (!alive(victim)) return;
     knock(victim, d, P[0] * mult, P[1] * mult);
-    play(victim, `animation.ragdollpunch.hit_${zone}_${dirName}`);
+    play(victim, aid(victim, `hit_${zone}`, dirName));
     stun(victim, HIT_TICKS - 2);
   });
 }
@@ -340,7 +346,7 @@ function launch(/** @type {State} */ st) {
   try {
     e.addEffect("resistance", 600, { amplifier: 4, showParticles: false });
   } catch {}
-  play(e, `animation.ragdollpunch.super_fly_${st.dirName}`);
+  play(e, aid(e, "super_fly", st.dirName));
   sound(e.dimension, e.location, "mob.enderdragon.flap", 0.8, 1.6);
 }
 
@@ -351,7 +357,7 @@ function crash(/** @type {State} */ st, /** @type {number} */ now) {
   st.end = now + CRASH_TICKS;
   st.air = false;
   st.bounces = 2;
-  play(e, `animation.ragdollpunch.super_crash_${st.dirName}`);
+  play(e, aid(e, "super_crash", st.dirName));
   const impact = clamp(-st.lastVy, 0.2, 1.6);
   const bounceV = clamp(impact * 0.5, 0.18, 0.75);
   const skid = clamp(st.lastSpeedH * 0.5, 0.15, 0.8);
@@ -595,7 +601,7 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
     const yaw = (src.getRotation().y * Math.PI) / 180;
     const d = { x: Math.sin(yaw), z: -Math.cos(yaw) }; // as if punched from the front
     if (a === "anim") {
-      play(src, `animation.ragdollpunch.hit_body_${b ?? "back"}`);
+      play(src, aid(src, "hit_body", (isPlayer(src) && b !== "fwd") ? "back" : (b ?? "back")));
       return say("played hit_body_" + (b ?? "back") + " on you");
     }
     if (a === "super") startSuper(src, src, d);

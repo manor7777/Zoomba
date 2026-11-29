@@ -106,7 +106,24 @@ def limb_bones(env, t, whip):
     return b
 
 
-def build_hit_anim(style, d):
+ROOT_LIFT = 2.4  # px: half the body depth, so a body lying on the 'root' bone does not sink into the floor
+
+
+def tip_bones(d, chan, tip, length, A, T, hold, end):
+    """Wrapper channel: rotate the invisible zr_* edge-pivot bone.
+    Root channel (players, whose skin geometry we cannot patch): rotate the skeleton's own
+    'root' bone about the feet and lift it by half the body depth while it lies down."""
+    if chan == "wrap":
+        return {DIR_BONE[d]: {"rotation": keyed(tip, length, 0.05)}}
+    rot = keyed(tip, length, 0.05)
+    axis = DIR_ROT[d][0]
+    pos = {}
+    for k, v in rot.items():
+        pos[k] = [0, round(ROOT_LIFT * min(1.0, abs(v[axis]) / 90.0), 2), 0]
+    return {"root": {"rotation": rot, "position": pos}}
+
+
+def build_hit_anim(style, d, chan="wrap"):
     P = {
         "hit_head": dict(T=0.20, A=90, bounce=7, hold=1.35, end=1.95, whip_amp=-48),
         "hit_body": dict(T=0.30, A=90, bounce=10, hold=1.45, end=2.05, whip_amp=-22),
@@ -129,7 +146,7 @@ def build_hit_anim(style, d):
         r[axis] = a
         return r
 
-    bones = {DIR_BONE[d]: {"rotation": keyed(tip, length, 0.05)}}
+    bones = tip_bones(d, chan, tip, length, P["A"], P["T"], P["hold"], P["end"])
     # per limb keyframes
     samples = {}
     n = int(round(length / 0.05))
@@ -142,7 +159,7 @@ def build_hit_anim(style, d):
     return {"animation_length": length, "override_previous_animation": True, "bones": bones}
 
 
-def build_fly_anim(d):
+def build_fly_anim(d, chan="wrap"):
     period = 0.8
     axis, sign = DIR_ROT[d]
     w = 2 * math.pi / period
@@ -152,7 +169,7 @@ def build_fly_anim(d):
         r[axis] = sign * 360 * (t / period)
         return r
 
-    bones = {"zr_spin": {"rotation": {"0.0": spin(0), ("%s" % period): spin(period)}}}
+    bones = {("zr_spin" if chan == "wrap" else "root"): {"rotation": {"0.0": spin(0), ("%s" % period): spin(period)}}}
 
     def lb(t):
         return limb_bones(lambda x: 0.9, t, lambda x: -25 * math.sin(w * x))
@@ -185,7 +202,7 @@ def build_fly_anim(d):
     return {"loop": True, "animation_length": period, "override_previous_animation": True, "bones": bones}
 
 
-def build_crash_anim(d):
+def build_crash_anim(d, chan="wrap"):
     T, A, bounce, hold, end = 0.14, 90, 34, 2.1, 2.9
     axis, sign = DIR_ROT[d]
     length = end
@@ -205,7 +222,7 @@ def build_crash_anim(d):
         r[axis] = sign * a
         return r
 
-    bones = {DIR_BONE[d]: {"rotation": keyed(tip, length, 0.05)}}
+    bones = tip_bones(d, chan, tip, length, A, T, hold, end)
     samples = {}
     for i in range(int(round(length / 0.05)) + 1):
         t = round(i * 0.05, 3)
@@ -231,6 +248,13 @@ def build_animations():
             long_id = "animation.ragdollpunch.%s_%s" % (style, d)
             anims[long_id] = fn(d)
             ANIMS.append((key, long_id))
+    # player ("p_") channel: only fall back / forward, driven through the skeleton's own root bone
+    for style in ("hit_head", "hit_body", "hit_legs"):
+        for d in ("back", "fwd"):
+            anims["animation.ragdollpunch.p_%s_%s" % (style, d)] = build_hit_anim(style, d, "root")
+    for d in ("back", "fwd"):
+        anims["animation.ragdollpunch.p_super_fly_%s" % d] = build_fly_anim(d, "root")
+        anims["animation.ragdollpunch.p_super_crash_%s" % d] = build_crash_anim(d, "root")
     return {"format_version": "1.8.0", "animations": anims}
 
 
@@ -492,6 +516,10 @@ def build(vanilla):
         anims = desc.setdefault("animations", {})
         for key, long_id in ANIMS:
             anims[key] = long_id
+        if stem.startswith("player"):
+            for st_ in ("hit_head", "hit_body", "hit_legs", "super_fly", "super_crash"):
+                for d_ in ("back", "fwd"):
+                    anims["ragdollpunch_p_%s_%s" % (st_, d_)] = "animation.ragdollpunch.p_%s_%s" % (st_, d_)
         for gid in (desc.get("geometry") or {}).values():
             geo_ids.add(gid)
         write_json(os.path.join(rp, "entity", os.path.basename(f)), data)
