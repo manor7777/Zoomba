@@ -24,6 +24,7 @@ const cfg = {
   strength: 1.0,
   mirror: false, // flip left/right falls if they ever look mirrored on your build
   superDamage: 0, // bonus damage is always non-lethal; 0 = pure knock-around
+  flail: true, // legs/arms flail while anything falls
   slam: false, // wall slams hurt (never lethal) during a super punch
 };
 
@@ -34,6 +35,8 @@ const SUPER_V = 5.0; // straight up toward the moon // super punch vertical laun
 const CRASH_TICKS = 88;
 
 const SKIP_TYPES = new Set(["minecraft:armor_stand", "minecraft:ender_dragon", "minecraft:wither"]);
+// things that fly on their own: no air-flail for them
+const FLYERS = new Set(["minecraft:bat", "minecraft:bee", "minecraft:parrot", "minecraft:phantom", "minecraft:ghast", "minecraft:happy_ghast", "minecraft:blaze", "minecraft:vex", "minecraft:allay", "minecraft:breeze", "minecraft:copper_golem"]);
 const CAUSES = new Set(["entityAttack", "projectile", "entityExplosion", "blockExplosion", "maceSmash", "sonicBoom"]);
 
 /** @typedef {{x:number,y:number,z:number}} V3 */
@@ -466,7 +469,40 @@ system.runInterval(() => {
     }
   }
   stepCutscenes(now);
+  if (now % 4 === 0) scanFalling(now);
 }, 1);
+
+// ---------------------------------------------------------------- air flail (any fall) ----
+// Anything that is falling - jumped off a cliff, punched off a ledge, launched - pedals its
+// legs and windmills its arms until it lands. The animation stops itself on touchdown.
+const flailing = new Map(); // entityId -> tick when started
+
+function scanFalling(/** @type {number} */ now) {
+  if (!cfg.enabled || !cfg.flail) return;
+  for (const [id, t] of flailing) if (now - t > 400) flailing.delete(id);
+  for (const player of world.getAllPlayers()) {
+    let near;
+    try {
+      near = player.dimension.getEntities({ location: player.location, maxDistance: 48 });
+    } catch {
+      continue;
+    }
+    for (const e of near) {
+      try {
+        if (!e.isValid || SKIP_TYPES.has(e.typeId) || FLYERS.has(e.typeId) || states.has(e.id)) continue;
+        if (e.isOnGround || e.isInWater || e.isClimbing || !e.isFalling) continue;
+        if (isPlayer(e) && /** @type {any} */ (e).isGliding) continue;
+        if (!e.getComponent("minecraft:health")) continue;
+        if (flailing.has(e.id) && now - /** @type {number} */ (flailing.get(e.id)) < 12) continue;
+        if (e.getVelocity().y > -0.45) continue;
+        flailing.set(e.id, now);
+        try {
+          e.playAnimation("animation.ragdollpunch.air_flail", { blendOutTime: 0.1, stopExpression: "query.is_on_ground || query.is_in_water" });
+        } catch {}
+      } catch {}
+    }
+  }
+}
 
 // ------------------------------------------------------------------------ cutscene ----
 /**
@@ -604,10 +640,11 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
       case "cutscene": cfg.cutscene = onoff(b ?? ""); break;
       case "mirror": cfg.mirror = onoff(b ?? ""); break;
       case "slam": cfg.slam = onoff(b ?? ""); break;
+      case "flail": cfg.flail = onoff(b ?? ""); break;
       case "strength": cfg.strength = clamp(parseFloat(b ?? "1") || 1, 0.2, 4); break;
       case "superdamage": cfg.superDamage = clamp(parseFloat(b ?? "6") || 0, 0, 40); break;
       default:
-        say("keys: enabled, cutscene, mirror, slam, strength, superdamage");
+        say("keys: enabled, cutscene, mirror, slam, flail, strength, superdamage");
         return;
     }
     say(`enabled=${cfg.enabled} cutscene=${cfg.cutscene} mirror=${cfg.mirror} slam=${cfg.slam} strength=${f2(cfg.strength)} superdamage=${cfg.superDamage}`);

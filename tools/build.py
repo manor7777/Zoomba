@@ -249,6 +249,40 @@ def build_crash_anim(d, chan="wrap"):
     return {"animation_length": length, "override_previous_animation": True, "bones": bones}
 
 
+def build_air_flail():
+    """Upright 'running in mid-air' loop for anything that is falling: legs pedal, arms windmill."""
+    period = 0.5
+    w = 2 * math.pi / period
+    step = 0.05
+    n = int(round(period / step))
+    samples = {}
+    for i in range(n + 1):
+        t = round(i * step, 3)
+        key = "%.2f" % t
+        f = {}
+        for nm in ARMS_L:
+            f[nm] = (-60 + 65 * math.sin(w * t + 3.14), 0, 38 + 14 * math.sin(w * 2 * t))
+        for nm in ARMS_R:
+            f[nm] = (-60 + 65 * math.sin(w * t), 0, -38 - 14 * math.sin(w * 2 * t + 1))
+        for nm in LEGS_L:
+            f[nm] = (60 * math.sin(w * t), 0, 12)
+        for nm in LEGS_R:
+            f[nm] = (60 * math.sin(w * t + 3.14), 0, -12)
+        for k, nm in enumerate(QUAD):
+            ph = 0 if k % 2 == 0 else 3.14
+            if k >= 2:
+                ph += 1.6
+            f[nm] = (55 * math.sin(w * t + ph), 0, 0)
+        for nm in HEAD:
+            f[nm] = (12 * math.sin(w * 2 * t), 10 * math.sin(w * t), 0)
+        for nm in TAIL:
+            f[nm] = (0, 35 * math.sin(w * t), 0)
+        for nm, v in f.items():
+            samples.setdefault(nm, {})[key] = [round(x, 2) for x in v]
+    return {"loop": True, "animation_length": period, "override_previous_animation": True,
+            "bones": {nm: {"rotation": kf} for nm, kf in samples.items()}}
+
+
 def build_animations():
     anims = {}
     ANIMS.clear()
@@ -264,6 +298,8 @@ def build_animations():
             long_id = "animation.ragdollpunch.%s_%s" % (style, d)
             anims[long_id] = fn(d)
             ANIMS.append((key, long_id))
+    anims["animation.ragdollpunch.air_flail"] = build_air_flail()
+    ANIMS.append(("ragdollpunch_air_flail", "animation.ragdollpunch.air_flail"))
     # player ("p_") channel: only fall back / forward, driven through the skeleton's own root bone
     for style in ("hit_head", "hit_body", "hit_legs"):
         for d in ("back", "fwd"):
