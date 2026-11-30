@@ -27,11 +27,11 @@ const cfg = {
   slam: false, // wall slams hurt (never lethal) during a super punch
 };
 
-const HIT_TICKS = 40; // how long a normal ragdoll lasts
+const HIT_TICKS = 58; // how long a normal ragdoll lasts
 const HOLD_TICKS = 6; // super punch freeze-frame
 const SUPER_H = 0.6; // super punch horizontal launch
 const SUPER_V = 5.0; // straight up toward the moon // super punch vertical launch
-const CRASH_TICKS = 62;
+const CRASH_TICKS = 88;
 
 const SKIP_TYPES = new Set(["minecraft:armor_stand", "minecraft:ender_dragon", "minecraft:wither"]);
 const CAUSES = new Set(["entityAttack", "projectile", "entityExplosion", "blockExplosion", "maceSmash", "sonicBoom"]);

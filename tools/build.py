@@ -83,26 +83,35 @@ HEAD = ["head"]
 TAIL = ["tail"]
 
 
-def limb_bones(env, t, whip):
-    """Flailing limbs. env(t) in [0,1] fades the flail out as the body settles."""
+SPRAWL_SIGN = 1
+
+
+def mix(flail, sprawl, e, r):
+    return tuple(f * e + sp * r for f, sp in zip(flail, sprawl))
+
+
+def limb_bones(env, t, whip, rest=lambda t: 0.0):
+    """Limp limbs. Early on they flail (env fades 1 -> 0); afterwards they settle into an
+    asymmetric sprawl pose (rest fades 1 -> 0 when the body gets back up)."""
     e = env(t)
+    r = rest(t) * (1 - e)
     w = 2 * math.pi
     b = {}
     for nm in ARMS_L:
-        b[nm] = (-70 * e + 12 * math.sin(w * 2.3 * t), 0, 45 * e + 14 * math.sin(w * 1.7 * t + 1))
+        b[nm] = mix((-70 + 12 * math.sin(w * 2.3 * t), 0, 45 + 14 * math.sin(w * 1.7 * t + 1)), (-120, 0, 24), e, r)
     for nm in ARMS_R:
-        b[nm] = (-70 * e + 12 * math.sin(w * 2.1 * t + 2), 0, -45 * e - 14 * math.sin(w * 1.9 * t))
+        b[nm] = mix((-70 + 12 * math.sin(w * 2.1 * t + 2), 0, -45 - 14 * math.sin(w * 1.9 * t)), (-18, 0, -34), e, r)
     for nm in LEGS_L:
-        b[nm] = (-18 * e + 8 * math.sin(w * 2.0 * t), 0, 20 * e + 6 * math.sin(w * 1.5 * t))
+        b[nm] = mix((-18 + 8 * math.sin(w * 2.0 * t), 0, 20 + 6 * math.sin(w * 1.5 * t)), (-42, 0, 16), e, r)
     for nm in LEGS_R:
-        b[nm] = (-12 * e + 8 * math.sin(w * 2.2 * t + 1), 0, -20 * e - 6 * math.sin(w * 1.6 * t))
+        b[nm] = mix((-12 + 8 * math.sin(w * 2.2 * t + 1), 0, -20 - 6 * math.sin(w * 1.6 * t)), (16, 0, -10), e, r)
     for i, nm in enumerate(QUAD):
-        s = 1 if i % 2 == 0 else -1
-        b[nm] = (-35 * e * s + 10 * math.sin(w * (1.8 + i * 0.2) * t), 0, 18 * e * s)
+        sg = 1 if i % 2 == 0 else -1
+        b[nm] = mix((-35 * sg + 10 * math.sin(w * (1.8 + i * 0.2) * t), 0, 18 * sg), (-44 * sg, 0, 16 * sg + 8 * i), e, r)
     for nm in HEAD:
-        b[nm] = (whip(t), 0, 6 * e * math.sin(w * 1.4 * t))
+        b[nm] = mix((whip(t), 0, 6 * math.sin(w * 1.4 * t)), (26, 34, -14), 1.0 if e > 0.5 else e, r)
     for nm in TAIL:
-        b[nm] = (30 * e * math.sin(w * 2 * t), 25 * e * math.sin(w * 1.3 * t), 0)
+        b[nm] = mix((30 * math.sin(w * 2 * t), 25 * math.sin(w * 1.3 * t), 0), (-30, 25, 0), e, r)
     return b
 
 
@@ -114,7 +123,14 @@ def tip_bones(d, chan, tip, length, A, T, hold, end):
     Root channel (players, whose skin geometry we cannot patch): rotate the skeleton's own
     'root' bone about the feet and lift it by half the body depth while it lies down."""
     if chan == "wrap":
-        return {DIR_BONE[d]: {"rotation": keyed(tip, length, 0.05)}}
+        rot = keyed(tip, length, 0.05)
+        axis = DIR_ROT[d][0]
+        tw = {"back": 26, "fwd": -26, "left": 20, "right": -20}[d]
+        twist = {}
+        for k, v in rot.items():
+            tt = float(k)
+            twist[k] = [0, round(tw * min(1.0, abs(v[axis]) / 90.0) * (1 - smooth(hold, end, tt)), 2), 0]
+        return {DIR_BONE[d]: {"rotation": rot}, "zr_spin": {"rotation": twist}}
     rot = keyed(tip, length, 0.05)
     axis = DIR_ROT[d][0]
     pos = {}
@@ -125,9 +141,9 @@ def tip_bones(d, chan, tip, length, A, T, hold, end):
 
 def build_hit_anim(style, d, chan="wrap"):
     P = {
-        "hit_head": dict(T=0.20, A=90, bounce=7, hold=1.35, end=1.95, whip_amp=-48),
-        "hit_body": dict(T=0.30, A=90, bounce=10, hold=1.45, end=2.05, whip_amp=-22),
-        "hit_legs": dict(T=0.40, A=90, bounce=14, hold=1.55, end=2.15, whip_amp=+18),
+        "hit_head": dict(T=0.20, A=90, bounce=7, hold=2.3, end=2.9, whip_amp=-48),
+        "hit_body": dict(T=0.30, A=90, bounce=10, hold=2.4, end=3.0, whip_amp=-22),
+        "hit_legs": dict(T=0.40, A=90, bounce=14, hold=2.5, end=3.1, whip_amp=+18),
     }[style]
     length = P["end"]
     axis, sign = DIR_ROT[d]
@@ -152,7 +168,7 @@ def build_hit_anim(style, d, chan="wrap"):
     n = int(round(length / 0.05))
     for i in range(n + 1):
         t = round(i * 0.05, 3)
-        for nm, v in limb_bones(env, t, whip).items():
+        for nm, v in limb_bones(env, t, whip, lambda x: 1 - smooth(P["hold"], P["end"], x)).items():
             samples.setdefault(nm, {})[("%.3f" % t).rstrip("0").rstrip(".") if t else "0.0"] = [round(x, 2) for x in v]
     for nm, kf in samples.items():
         bones[nm] = {"rotation": kf}
@@ -160,39 +176,39 @@ def build_hit_anim(style, d, chan="wrap"):
 
 
 def build_fly_anim(d, chan="wrap"):
-    period = 0.8
+    period = 1.8
     axis, sign = DIR_ROT[d]
     w = 2 * math.pi / period
+    step = 0.1
+    n = int(round(period / step))
 
-    def spin(t):
-        r = [0, 0, 0]
-        r[axis] = sign * 360 * (t / period)
-        return r
+    def tumble(t):
+        r = [0.0, 0.0, 0.0]
+        r[axis] += sign * 720 * (t / period)           # two somersaults per loop
+        r[1] += 360 * (t / period)                     # one twist per loop
+        other = 2 if axis == 0 else 0
+        r[other] += 38 * math.sin(w * t + 0.7)         # wobble
+        return [round(x, 2) for x in r]
 
-    bones = {("zr_spin" if chan == "wrap" else "root"): {"rotation": {"0.0": spin(0), ("%s" % period): spin(period)}}}
-
-    def lb(t):
-        return limb_bones(lambda x: 0.9, t, lambda x: -25 * math.sin(w * x))
-
+    bone = "zr_spin" if chan == "wrap" else "root"
+    bones = {bone: {"rotation": {("%.1f" % (i * step)): tumble(i * step) for i in range(n + 1)}}}
     samples = {}
-    for i in range(int(round(period / 0.1)) + 1):
-        t = round(i * 0.1, 3)
-        # make loop-safe: use periodic sines only (period multiples)
-        a = 0.9
+    for i in range(n + 1):
+        t = round(i * step, 3)
         flail = {}
         for nm in ARMS_L:
-            flail[nm] = (-110 + 25 * math.sin(w * t), 0, 40 + 20 * math.sin(w * t + 1))
+            flail[nm] = (-35 + 60 * math.sin(w * t), 0, 30 + 25 * math.sin(w * 2 * t + 1))
         for nm in ARMS_R:
-            flail[nm] = (-110 + 25 * math.sin(w * t + 2), 0, -40 - 20 * math.sin(w * t))
+            flail[nm] = (-10 + 55 * math.sin(w * t + 2.2), 0, -30 - 22 * math.sin(w * 2 * t))
         for nm in LEGS_L:
-            flail[nm] = (-25 + 20 * math.sin(w * t), 0, 22)
+            flail[nm] = (-20 + 40 * math.sin(w * t + 1.3), 0, 14 + 10 * math.sin(w * 2 * t))
         for nm in LEGS_R:
-            flail[nm] = (-25 - 20 * math.sin(w * t), 0, -22)
+            flail[nm] = (10 + 38 * math.sin(w * t + 3.4), 0, -12 - 10 * math.sin(w * 2 * t + 2))
         for k, nm in enumerate(QUAD):
-            s = 1 if k % 2 == 0 else -1
-            flail[nm] = (-40 * s + 20 * math.sin(w * t + k), 0, 15 * s)
+            sg = 1 if k % 2 == 0 else -1
+            flail[nm] = (-30 * sg + 35 * math.sin(w * t + k * 1.1), 0, 12 * sg)
         for nm in HEAD:
-            flail[nm] = (-25 * math.sin(w * t), 0, 10 * math.sin(w * t + 1))
+            flail[nm] = (22 * math.sin(w * t + 0.4), 30 * math.sin(w * t + 2), 14 * math.sin(w * 2 * t))
         for nm in TAIL:
             flail[nm] = (30 * math.sin(w * t), 20 * math.sin(w * t + 2), 0)
         for nm, v in flail.items():
@@ -203,7 +219,7 @@ def build_fly_anim(d, chan="wrap"):
 
 
 def build_crash_anim(d, chan="wrap"):
-    T, A, bounce, hold, end = 0.14, 90, 34, 2.1, 2.9
+    T, A, bounce, hold, end = 0.14, 90, 34, 3.6, 4.3
     axis, sign = DIR_ROT[d]
     length = end
 
@@ -226,7 +242,7 @@ def build_crash_anim(d, chan="wrap"):
     samples = {}
     for i in range(int(round(length / 0.05)) + 1):
         t = round(i * 0.05, 3)
-        for nm, v in limb_bones(env, t, whip).items():
+        for nm, v in limb_bones(env, t, whip, lambda x: 1 - smooth(hold, end, x)).items():
             samples.setdefault(nm, {})[("%.3f" % t).rstrip("0").rstrip(".") if t else "0.0"] = [round(x, 2) for x in v]
     for nm, kf in samples.items():
         bones[nm] = {"rotation": kf}
