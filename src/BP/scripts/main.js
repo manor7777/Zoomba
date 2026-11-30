@@ -24,6 +24,7 @@ const cfg = {
   strength: 1.0,
   mirror: false, // flip left/right falls if they ever look mirrored on your build
   superDamage: 0, // bonus damage is always non-lethal; 0 = pure knock-around
+  moon: false, // giant moon prop in the cutscene - opt in with /scriptevent ragdollpunch:set moon on
   flail: true, // legs/arms flail while anything falls
   slam: false, // wall slams hurt (never lethal) during a super punch
 };
@@ -585,15 +586,12 @@ function finishCutscene(/** @type {string} */ id) {
   cuts.delete(id);
   removeMoon(c);
   const p = c.player;
-  try {
-    p.camera.fade({ fadeColor: { red: 0, green: 0, blue: 0 }, fadeTime: { fadeInTime: 0.12, holdTime: 0.08, fadeOutTime: 0.25 } });
-  } catch {}
   system.runTimeout(() => {
     try {
       p.camera.clear();
     } catch {}
     setInput(p, true);
-  }, 4);
+  }, 1);
 }
 
 function stepCutscenes(/** @type {number} */ now) {
@@ -623,7 +621,7 @@ function stepCutscenes(/** @type {number} */ now) {
         const far = 7 + clamp((tgt.y - c.impact.y) * 0.12, 0, 30);
         const pos = { x: tgt.x - c.d.x * far + side.x * 3.2, y: tgt.y - Math.min(far * 0.5, 12) + 1.6, z: tgt.z - c.d.z * far + side.z * 3.2 };
         cam(p, pos, tgt, t === HOLD_TICKS ? 0.18 : 0.3, EasingType.Linear);
-        if (tgt.y - c.impact.y > 30) updateMoon(c, pos, tgt);
+        if (cfg.moon && tgt.y - c.impact.y > 30) updateMoon(c, pos, tgt);
       }
     } else if (st && st.phase === "crash") {
       if (!c.land) {
@@ -675,10 +673,11 @@ system.afterEvents.scriptEventReceive.subscribe((ev) => {
       case "mirror": cfg.mirror = onoff(b ?? ""); break;
       case "slam": cfg.slam = onoff(b ?? ""); break;
       case "flail": cfg.flail = onoff(b ?? ""); break;
+      case "moon": cfg.moon = onoff(b ?? ""); break;
       case "strength": cfg.strength = clamp(parseFloat(b ?? "1") || 1, 0.2, 4); break;
       case "superdamage": cfg.superDamage = clamp(parseFloat(b ?? "6") || 0, 0, 40); break;
       default:
-        say("keys: enabled, cutscene, mirror, slam, flail, strength, superdamage");
+        say("keys: enabled, cutscene, mirror, slam, flail, moon, strength, superdamage");
         return;
     }
     say(`enabled=${cfg.enabled} cutscene=${cfg.cutscene} mirror=${cfg.mirror} slam=${cfg.slam} strength=${f2(cfg.strength)} superdamage=${cfg.superDamage}`);
