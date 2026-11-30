@@ -299,6 +299,11 @@ def build_animations():
             anims[long_id] = fn(d)
             ANIMS.append((key, long_id))
     anims["animation.ragdollpunch.air_flail"] = build_air_flail()
+    stop_bones = {}
+    for nm in ARMS_L + ARMS_R + LEGS_L + LEGS_R + QUAD + HEAD + TAIL:
+        stop_bones[nm] = {"rotation": [0, 0, 0]}
+    anims["animation.ragdollpunch.air_stop"] = {"animation_length": 0.1, "override_previous_animation": True, "bones": stop_bones}
+    ANIMS.append(("ragdollpunch_air_stop", "animation.ragdollpunch.air_stop"))
     ANIMS.append(("ragdollpunch_air_flail", "animation.ragdollpunch.air_flail"))
     # player ("p_") channel: only fall back / forward, driven through the skeleton's own root bone
     for style in ("hit_head", "hit_body", "hit_legs"):
