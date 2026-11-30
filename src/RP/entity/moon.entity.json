@@ -1,0 +1,29 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "ragdollpunch:moon",
+      "materials": {
+        "default": "entity_alphatest"
+      },
+      "textures": {
+        "default": "textures/entity/ragdollpunch_moon"
+      },
+      "geometry": {
+        "default": "geometry.ragdollpunch.moon"
+      },
+      "animations": {
+        "face": "animation.ragdollpunch.moon.face"
+      },
+      "scripts": {
+        "scale": "4.0",
+        "animate": [
+          "face"
+        ]
+      },
+      "render_controllers": [
+        "controller.render.default"
+      ]
+    }
+  }
+}

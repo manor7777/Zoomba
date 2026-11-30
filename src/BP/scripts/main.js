@@ -34,7 +34,7 @@ const SUPER_H = 0.6; // super punch horizontal launch
 const SUPER_V = 5.0; // straight up toward the moon // super punch vertical launch
 const CRASH_TICKS = 88;
 
-const SKIP_TYPES = new Set(["minecraft:armor_stand", "minecraft:ender_dragon", "minecraft:wither"]);
+const SKIP_TYPES = new Set(["ragdollpunch:moon", "minecraft:armor_stand", "minecraft:ender_dragon", "minecraft:wither"]);
 // things that fly on their own: no air-flail for them
 const FLYERS = new Set(["minecraft:bat", "minecraft:bee", "minecraft:parrot", "minecraft:phantom", "minecraft:ghast", "minecraft:happy_ghast", "minecraft:blaze", "minecraft:vex", "minecraft:allay", "minecraft:breeze", "minecraft:copper_golem"]);
 const CAUSES = new Set(["entityAttack", "projectile", "entityExplosion", "blockExplosion", "maceSmash", "sonicBoom"]);
@@ -515,6 +515,8 @@ function scanFalling(/** @type {number} */ now) {
  * @property {V3|null} land
  * @property {number} landAt
  * @property {number} lastCam
+ * @property {any} moon
+ * @property {number} moonFails
  */
 /** @type {Map<string, Cut>} */
 const cuts = new Map();
@@ -545,19 +547,43 @@ function setInput(/** @type {any} */ player, /** @type {boolean} */ on) {
   } catch {}
 }
 
+// ---- the moon prop: a giant moon disc parked behind the flying body, facing the camera
+function removeMoon(/** @type {Cut} */ c) {
+  try {
+    if (c.moon && c.moon.isValid) c.moon.remove();
+  } catch {}
+  c.moon = null;
+}
+
+function updateMoon(/** @type {Cut} */ c, /** @type {V3} */ camPos, /** @type {V3} */ tgt) {
+  if (c.moonFails > 5) return;
+  const dx = tgt.x - camPos.x;
+  const dy = tgt.y - camPos.y;
+  const dz = tgt.z - camPos.z;
+  const l = Math.hypot(dx, dy, dz) || 1;
+  const mp = { x: tgt.x + (dx / l) * 45, y: Math.min(tgt.y + (dy / l) * 45 + 8, 315), z: tgt.z + (dz / l) * 45 };
+  try {
+    if (!c.moon || !c.moon.isValid) c.moon = c.victim.dimension.spawnEntity("ragdollpunch:moon", mp);
+    c.moon.teleport(mp, { facingLocation: camPos });
+  } catch {
+    c.moonFails++;
+  }
+}
+
 function startCutscene(/** @type {any} */ player, /** @type {any} */ victim, /** @type {V2} */ d, /** @type {V3} */ impact) {
   const old = cuts.get(player.id);
   if (!old) setInput(player, false);
   const side = { x: -d.z, z: d.x };
   const pos = { x: impact.x + side.x * 3.4, y: impact.y + 0.35, z: impact.z + side.z * 3.4 };
   cam(player, pos, impact, 0.08, EasingType.OutCubic); // quick push-in on the contact point
-  cuts.set(player.id, { player, victim, d, start: system.currentTick, impact, land: null, landAt: 0, lastCam: 0 });
+  cuts.set(player.id, { player, victim, d, start: system.currentTick, impact, land: null, landAt: 0, lastCam: 0, moon: null, moonFails: 0 });
 }
 
 function finishCutscene(/** @type {string} */ id) {
   const c = cuts.get(id);
   if (!c) return;
   cuts.delete(id);
+  removeMoon(c);
   const p = c.player;
   try {
     p.camera.fade({ fadeColor: { red: 0, green: 0, blue: 0 }, fadeTime: { fadeInTime: 0.12, holdTime: 0.08, fadeOutTime: 0.25 } });
@@ -574,6 +600,7 @@ function stepCutscenes(/** @type {number} */ now) {
   for (const [id, c] of cuts) {
     const p = c.player;
     if (!p.isValid) {
+      removeMoon(c);
       cuts.delete(id);
       continue;
     }
@@ -596,6 +623,7 @@ function stepCutscenes(/** @type {number} */ now) {
         const far = 7 + clamp((tgt.y - c.impact.y) * 0.12, 0, 30);
         const pos = { x: tgt.x - c.d.x * far + side.x * 3.2, y: tgt.y - Math.min(far * 0.5, 12) + 1.6, z: tgt.z - c.d.z * far + side.z * 3.2 };
         cam(p, pos, tgt, t === HOLD_TICKS ? 0.18 : 0.3, EasingType.Linear);
+        if (tgt.y - c.impact.y > 30) updateMoon(c, pos, tgt);
       }
     } else if (st && st.phase === "crash") {
       if (!c.land) {
@@ -621,6 +649,12 @@ function resetPlayer(/** @type {any} */ p) {
 world.afterEvents.playerSpawn.subscribe((ev) => resetPlayer(ev.player));
 system.run(() => {
   for (const p of world.getAllPlayers()) resetPlayer(p);
+  // clear any moon left behind by a crash / reload
+  for (const id of ["overworld", "nether", "the_end"]) {
+    try {
+      for (const m of world.getDimension(id).getEntities({ type: "ragdollpunch:moon" })) m.remove();
+    } catch {}
+  }
 });
 
 // ------------------------------------------------------------------- chat commands ----

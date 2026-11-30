@@ -474,6 +474,35 @@ def make_stick_texture(path):
     png(path, W, W, px)
 
 
+def make_moon_texture(path):
+    """64x64 moon disc (no face): soft grey shading, maria patches, craters, round alpha edge."""
+    W = 64
+    c = (W - 1) / 2.0
+    R = 30.0
+    craters = [(22, 24, 6), (41, 20, 4), (34, 40, 7), (18, 42, 3), (46, 36, 3), (28, 14, 3), (44, 47, 4)]
+    px = []
+    for y in range(W):
+        row = []
+        for x in range(W):
+            d = math.hypot(x - c, y - c)
+            if d > R + 1:
+                row.append((0, 0, 0, 0))
+                continue
+            shade = 232 - 34 * (d / R) ** 2
+            shade -= 20 * max(0.0, math.sin(x * 0.21 + 1.3) * math.sin(y * 0.17 + 0.4))  # maria
+            for cx, cy, cr in craters:
+                dd = math.hypot(x - cx, y - cy)
+                if dd < cr:
+                    shade -= 22 * (1 - dd / cr)
+                elif dd < cr + 1.3:
+                    shade += 10
+            shade = max(90, min(250, shade))
+            a = 255 if d <= R else int(255 * max(0.0, (R + 1 - d)))
+            row.append((int(shade), int(shade * 0.985), int(shade * 0.95), a))
+        px.append(row)
+    png(path, W, W, px)
+
+
 def make_pack_icon(path, accent):
     W = 128
     px = []
@@ -591,6 +620,7 @@ def build(vanilla):
 
     # 4. art
     make_stick_texture(os.path.join(rp, "textures", "items", "super_punch_stick.png"))
+    make_moon_texture(os.path.join(rp, "textures", "entity", "ragdollpunch_moon.png"))
     make_pack_icon(os.path.join(rp, "pack_icon.png"), (255, 150, 40))
     make_pack_icon(os.path.join(bp, "pack_icon.png"), (255, 70, 90))
     print("client entities patched: %d   geometry files patched: %d" % (n_ent, n_geo))

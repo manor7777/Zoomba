@@ -11,6 +11,8 @@ Ragdoll physics for **every mob and every player**, plus a **Super Punch Stick**
   - **Leg hit:** legs swept, body pops up and over.
   - Hit height comes from the attacker's actual aim (or the arrow's position), not a guess.
   - Knock-back is boosted, limbs flail, victim is stunned while lying down, and there is a thud and dust on landing.
+- **Air flail:** anything that falls pedals its legs until it lands (`/scriptevent ragdollpunch:set flail off` to disable).
+- **Moon prop:** high in the super-punch flight a giant moon appears behind the flying body in the cutscene.
 - **Super Punch Stick** (`/give @s ragdollpunch:super_punch_stick`, in the Creative inventory under Equipment, or craft it in survival).
   - Freeze-frame hit-stop with a close-up camera and screen shake.
   - Huge launch, tumbling flip while airborne, wall slams (extra damage + rebound), crash landing with two bounces.
